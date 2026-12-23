@@ -144,6 +144,7 @@ const refreshDashboard = async () => {
 
 document.getElementById("transactionForm").addEventListener("submit", async event => {
   event.preventDefault();
+  const form = event.currentTarget;
   transactionMessage.textContent = "";
   const date = document.getElementById("date").value;
   const title = document.getElementById("title").value.trim();
@@ -158,7 +159,7 @@ document.getElementById("transactionForm").addEventListener("submit", async even
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ date, title, amount, type })
     });
-    event.currentTarget.reset();
+    form.reset();
     editId = null;
     addBtn.textContent = "Add Transaction";
     transactionMessage.textContent = isEditing ? "Transaction updated." : "Transaction added.";
