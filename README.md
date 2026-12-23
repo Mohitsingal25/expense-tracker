@@ -63,3 +63,10 @@ Notes
 .env is ignored and should not be pushed to GitHub.
 
 Use your own MongoDB Atlas connection string for testing.
+
+## Render Deployment
+
+1. Push this repository to GitHub.
+2. In Render, create a **Blueprint** and connect this repository.
+3. Set `MONGO_URI` to the MongoDB Atlas connection string.
+4. Render will deploy the backend and serve the frontend from the same web service.
