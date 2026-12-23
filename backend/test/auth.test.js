@@ -2,9 +2,15 @@ const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const { after, test } = require("node:test");
 const mongoose = require("mongoose");
-const { app, Expense, User } = require("../server");
+const { app, Expense, User, validateTransaction } = require("../server");
 
 const mongoTestUri = process.env.MONGO_TEST_URI;
+
+test("transaction validation rejects impossible dates and accepts leap days", () => {
+    const transaction = { date: "2026-02-31", title: "Test", amount: 1, type: "expense" };
+    assert.equal(validateTransaction(transaction), "Enter a valid transaction date");
+    assert.equal(validateTransaction({ ...transaction, date: "2024-02-29" }), null);
+});
 
 test("accounts only see and modify their own transactions", {
     skip: !mongoTestUri && "Set MONGO_TEST_URI to an isolated test database"

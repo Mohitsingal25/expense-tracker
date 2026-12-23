@@ -1,80 +1,57 @@
-# Mini Expense Tracker 💰
+# Expense Tracker
 
-A simple full-stack expense tracker app built with **Node.js**, **Express**, **MongoDB Atlas**, and **HTML/CSS/JS**.  
-Track your daily expenses easily with a clean and user-friendly interface.
+A full-stack expense tracker built with Node.js, Express, MongoDB, and plain HTML, CSS, and JavaScript.
 
 ## Features
 
-- Add, edit, and delete expenses
-- Categorize expenses by type
-- View expense history
-- Date-based filtering
-- Responsive design
+- Sign up, sign in, and sign out with hashed passwords and HTTP-only session cookies
+- Add, edit, delete, and filter income and expense transactions
+- Per-account transaction isolation on every transaction API
+- Monthly and all-time balance summaries
 
-## Project Structure
+## Project layout
 
-mini-expense-tracker/
-│
-├── backend/ # Node.js + Express server
-│ ├── .env # Environment variables (ignored in Git)
-│ └── ...
-│
-├── frontend/ # HTML/CSS/JS client
-└── README.md
+- `backend/` — Express API, MongoDB models, and tests
+- `frontend/` — browser interface and the two background images used by its styles
+- `render.yaml` — Render Blueprint service configuration
 
+## Run locally
 
+Requirements: Node.js 20.19 or newer and a MongoDB database.
 
-## Setup
+1. Clone the repository and enter the backend folder:
 
-1. Clone the repository:
-
-```bash
-git clone https://github.com/username/mini-expense-tracker.git
-cd mini-expense-tracker/backend
-
+   ```sh
+   git clone https://github.com/Mohitsingal25/expense-tracker.git
+   cd expense-tracker/backend
+   ```
 
 2. Install dependencies:
 
-npm install
+   ```sh
+   npm install
+   ```
 
+3. Create `backend/.env` with your own database connection string:
 
-3. Create a .env file in backend/ and add:
+   ```dotenv
+   MONGO_URI=mongodb+srv://<user>:<password>@<cluster>/<database>
+   ```
 
-MONGO_URI=your_mongodb_connection_string
-PORT=5000
+4. Start the server and open <http://localhost:5000>:
 
+   ```sh
+   npm start
+   ```
 
-4. Start the backend server:
+The server serves both the API and frontend. Do not open `frontend/index.html` directly.
 
-node server.js
+## Tests
 
-5. Open frontend/index.html in your browser.
+Run `npm test` from `backend/`. The account-isolation integration test requires `MONGO_TEST_URI` to point to a separate, disposable test database; never use a production database for tests.
 
-Tech Stack
+## Deploy to Render
 
-Backend: Node.js, Express, MongoDB Atlas
+Connect the repository to Render as a Blueprint and set `MONGO_URI` to your own MongoDB connection string. Render generates `JWT_SECRET` from `render.yaml`. Keep both values private and never commit `.env` files.
 
-Frontend: HTML, CSS, JavaScript
-
-Version Control: Git & GitHub
-
-Notes
-
-.env is ignored and should not be pushed to GitHub.
-
-Use your own MongoDB Atlas connection string for testing.
-
-## Render Deployment
-
-1. Push this repository to GitHub.
-2. In Render, create a **Blueprint** and connect this repository.
-3. Set `MONGO_URI` to the MongoDB Atlas connection string.
-4. Render will generate `JWT_SECRET` and deploy the backend and frontend together.
-
-## Local Development
-
-1. In `backend/`, create `.env` with `MONGO_URI` set to your MongoDB connection string.
-2. Run `npm install` and then `npm start` from `backend/`.
-3. Open `http://localhost:5000` and create an account.
-
-The app hashes passwords, stores authentication in an HTTP-only cookie, and scopes transactions to the signed-in account. Do not commit `.env` or share database credentials.
+This project is suitable as a portfolio/demo application, not as a security-certified financial service. Before using real financial data, use a least-privilege database account, restrict database network access where your hosting plan permits, and rotate any credentials that have been shared.
