@@ -2,66 +2,97 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Expense Tracker</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div class="container">
-    <h2>💰 Expense Tracker</h2>
+    <h1>💰 Expense Tracker</h1>
 
-    <!-- Balance & Summary -->
-    <div id="balance-summary">
-      <h3>Your Balance</h3>
-      <p id="balance">₹0.00</p>
-      <div class="summary-cards">
-        <div class="card income-card">
-          <p>INCOME</p>
-          <p id="income">₹0.00</p>
-        </div>
-        <div class="card expense-card">
-          <p>EXPENSE</p>
-          <p id="expense">₹0.00</p>
+    <section id="authView" class="auth-card" aria-labelledby="authHeading">
+      <h2 id="authHeading">Sign in to your account</h2>
+      <div class="auth-tabs" role="group" aria-label="Account options">
+        <button id="showLoginBtn" class="active" type="button">Log in</button>
+        <button id="showSignupBtn" type="button">Sign up</button>
+      </div>
+
+      <form id="loginForm" class="auth-form">
+        <label for="loginEmail">Email</label>
+        <input id="loginEmail" type="email" autocomplete="email" required maxlength="254">
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" autocomplete="current-password" required>
+        <button type="submit">Log in</button>
+      </form>
+
+      <form id="signupForm" class="auth-form" hidden>
+        <label for="signupEmail">Email</label>
+        <input id="signupEmail" type="email" autocomplete="email" required maxlength="254">
+        <label for="signupPassword">Password</label>
+        <input id="signupPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
+        <small>Use at least 8 characters.</small>
+        <button type="submit">Create account</button>
+      </form>
+      <p id="authMessage" class="message" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="dashboard" hidden>
+      <div class="account-bar">
+        <span>Signed in as <strong id="currentUser"></strong></span>
+        <button id="logoutBtn" type="button">Log out</button>
+      </div>
+
+      <div id="balance-summary">
+        <h2>Your Balance</h2>
+        <p id="balance">₹0.00</p>
+        <div class="summary-cards">
+          <div class="card income-card">
+            <p>INCOME</p>
+            <p id="income">₹0.00</p>
+          </div>
+          <div class="card expense-card">
+            <p>EXPENSE</p>
+            <p id="expense">₹0.00</p>
+          </div>
         </div>
       </div>
-    </div>
 
-    <!-- Month Filter -->
-    <div id="month-filter">
-      <input type="month" id="monthPicker">
-      <button id="viewMonthBtn">View Month</button>
-      <button id="resetMonthBtn">Reset</button>
-    </div>
-
-    <!-- Add Transaction Form -->
-    <div class="form-container">
-      <input type="date" id="date">
-      <input type="text" id="title" placeholder="Title (e.g. Grocery)">
-      <input type="number" id="amount" placeholder="Amount">
-      <select id="type">
-        <option value="expense">Expense</option>
-        <option value="income">Income</option>
-      </select>
-      <button id="addBtn">Add Transaction</button>
-    </div>
-
-    <!-- Mini Transactions Table -->
-    <div class="mini-table-container">
-      <h3>Transactions</h3>
-      <div class="table-container">
-        <table id="miniTable">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Title</th>
-              <th>Type</th>
-              <th>Amount (₹)</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
+      <div id="month-filter">
+        <input type="month" id="monthPicker" aria-label="Filter by month">
+        <button id="viewMonthBtn" type="button">View Month</button>
+        <button id="resetMonthBtn" type="button">Reset</button>
       </div>
-    </div>
 
+      <form id="transactionForm" class="form-container">
+        <input type="date" id="date" aria-label="Date" required>
+        <input type="text" id="title" placeholder="Title (e.g. Grocery)" aria-label="Title" maxlength="120" required>
+        <input type="number" id="amount" placeholder="Amount" aria-label="Amount" min="0.01" step="0.01" required>
+        <select id="type" aria-label="Transaction type">
+          <option value="expense">Expense</option>
+          <option value="income">Income</option>
+        </select>
+        <button id="addBtn" type="submit">Add Transaction</button>
+      </form>
+      <p id="transactionMessage" class="message" role="status" aria-live="polite"></p>
+
+      <div class="mini-table-container">
+        <h2>Transactions</h2>
+        <div class="table-container">
+          <table id="miniTable">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Title</th>
+                <th>Type</th>
+                <th>Amount (₹)</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script src="script.js"></script>

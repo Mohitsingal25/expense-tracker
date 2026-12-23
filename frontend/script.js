@@ -1,172 +1,243 @@
 const API_URL = "/api";
-let editId = null; // track transaction being edited
+let editId = null;
+let currentFilter = null;
 
-// ------------------- DASHBOARD -------------------
-if (document.getElementById("addBtn")) {
-  const addBtn = document.getElementById("addBtn");
+const authView = document.getElementById("authView");
+const dashboard = document.getElementById("dashboard");
+const authMessage = document.getElementById("authMessage");
+const transactionMessage = document.getElementById("transactionMessage");
+const addBtn = document.getElementById("addBtn");
+const tbody = document.querySelector("#miniTable tbody");
 
-  // Add / Save Transaction
-  addBtn.addEventListener("click", async () => {
-    const date = document.getElementById("date").value;
-    const title = document.getElementById("title").value;
-    const amount = parseFloat(document.getElementById("amount").value);
-    const type = document.getElementById("type").value;
-
-    if (!date || !title || !amount) return alert("Please fill all fields");
-
-    try {
-      let res;
-      if (editId) {
-        res = await fetch(`${API_URL}/update/${editId}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ date, title, amount, type })
-        });
-      } else {
-        res = await fetch(`${API_URL}/add`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ date, title, amount, type })
-        });
-      }
-
-      const contentType = res.headers.get("content-type");
-      if (contentType && contentType.includes("application/json")) {
-        const result = await res.json();
-        if (res.ok) {
-          alert(editId ? "✅ Updated successfully!" : "✅ Added successfully!");
-          document.getElementById("date").value = "";
-          document.getElementById("title").value = "";
-          document.getElementById("amount").value = "";
-          editId = null;
-          addBtn.textContent = "Add Transaction";
-          updateSummary();
-          loadTransactions();
-        } else {
-          alert("❌ Error: " + result.error);
-        }
-      } else {
-        const text = await res.text();
-        console.error("Server returned HTML instead of JSON:", text);
-        alert("❌ Server error. Check console.");
-      }
-    } catch (err) {
-      alert("❌ Network Error: " + err.message);
-    }
+const requestJson = async (url, options = {}) => {
+  const response = await fetch(`${API_URL}${url}`, {
+    credentials: "same-origin",
+    ...options
   });
+  const result = response.status === 204 ? null : await response.json();
+  if (!response.ok) throw new Error(result?.error || "Request failed");
+  return result;
+};
 
-  // ------------------- SUMMARY -------------------
-  const updateSummary = async (year, month) => {
-    try {
-      let url = `${API_URL}/summary`;
-      if (year && month) url = `${API_URL}/summary/${year}/${month}`;
-      const summary = await fetch(url).then(res => res.json());
+const setAuthMode = (mode) => {
+  const signup = mode === "signup";
+  document.getElementById("authHeading").textContent = signup ? "Create your account" : "Sign in to your account";
+  document.getElementById("loginForm").hidden = signup;
+  document.getElementById("signupForm").hidden = !signup;
+  document.getElementById("showLoginBtn").classList.toggle("active", !signup);
+  document.getElementById("showSignupBtn").classList.toggle("active", signup);
+  authMessage.textContent = "";
+};
 
-      const income = summary.income || 0;
-      const expense = summary.expense || 0;
-      document.getElementById("income").textContent = `₹${income.toFixed(2)}`;
-      document.getElementById("expense").textContent = `₹${expense.toFixed(2)}`;
-      document.getElementById("balance").textContent = `₹${(income - expense).toFixed(2)}`;
-    } catch (err) {
-      console.error("Error fetching summary:", err);
-    }
-  };
+const showDashboard = async (email) => {
+  authView.hidden = true;
+  dashboard.hidden = false;
+  document.getElementById("currentUser").textContent = email;
+  try {
+    await Promise.all([updateSummary(), loadTransactions()]);
+  } catch (error) {
+    transactionMessage.textContent = error.message;
+  }
+};
 
-  updateSummary();
+const submitAuthForm = async (event, endpoint, form) => {
+  event.preventDefault();
+  authMessage.textContent = "";
+  const submitButton = form.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
 
-  // ------------------- MINI TABLE -------------------
-  const tbody = document.querySelector("#miniTable tbody");
+  try {
+    const result = await requestJson(`/auth/${endpoint}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: form.querySelector('input[type="email"]').value,
+        password: form.querySelector('input[type="password"]').value
+      })
+    });
+    form.reset();
+    await showDashboard(result.email);
+  } catch (error) {
+    authMessage.textContent = error.message;
+  } finally {
+    submitButton.disabled = false;
+  }
+};
 
-  const loadTransactions = async (year, month) => {
-    try {
-      let url = `${API_URL}/transactions`;
-      if (year && month) url = `${API_URL}/month/${year}/${month}`;
-      const data = await fetch(url).then(res => res.json());
+document.getElementById("showLoginBtn").addEventListener("click", () => setAuthMode("login"));
+document.getElementById("showSignupBtn").addEventListener("click", () => setAuthMode("signup"));
+document.getElementById("loginForm").addEventListener("submit", event => {
+  submitAuthForm(event, "login", event.currentTarget);
+});
+document.getElementById("signupForm").addEventListener("submit", event => {
+  submitAuthForm(event, "signup", event.currentTarget);
+});
 
-      tbody.innerHTML = "";
-      data.forEach(e => {
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${e.date}</td>
-          <td>${e.title}</td>
-          <td>${e.type}</td>
-          <td>₹${e.amount.toFixed(2)}</td>
-          <td>
-            <button class="editBtn" data-id="${e._id}" data-date="${e.date}" data-title="${e.title}" data-amount="${e.amount}" data-type="${e.type}">Edit</button>
-            <button class="deleteBtn" data-id="${e._id}">Delete</button>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+  try {
+    await requestJson("/auth/logout", { method: "POST" });
+    dashboard.hidden = true;
+    authView.hidden = false;
+    setAuthMode("login");
+    tbody.replaceChildren();
+    authMessage.textContent = "You have been signed out.";
+  } catch (error) {
+    transactionMessage.textContent = error.message;
+  }
+});
 
-      // ------------------- EDIT -------------------
-      document.querySelectorAll(".editBtn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          editId = btn.dataset.id;
-          document.getElementById("date").value = btn.dataset.date;
-          document.getElementById("title").value = btn.dataset.title;
-          document.getElementById("amount").value = btn.dataset.amount;
-          document.getElementById("type").value = btn.dataset.type;
-          addBtn.textContent = "Save Changes";
-        });
-      });
+const updateSummary = async (year, month) => {
+  const url = year && month ? `/summary/${year}/${month}` : "/summary";
+  const summary = await requestJson(url);
+  const income = summary.income || 0;
+  const expense = summary.expense || 0;
+  document.getElementById("income").textContent = `₹${income.toFixed(2)}`;
+  document.getElementById("expense").textContent = `₹${expense.toFixed(2)}`;
+  document.getElementById("balance").textContent = `₹${(income - expense).toFixed(2)}`;
+};
 
-      // ------------------- DELETE -------------------
-      document.querySelectorAll(".deleteBtn").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          const id = btn.dataset.id;
-          if (confirm("Are you sure you want to delete this transaction?")) {
-            try {
-              const res = await fetch(`${API_URL}/delete/${id}`, { method: "DELETE" });
+const appendCell = (row, value, className) => {
+  const cell = document.createElement("td");
+  cell.textContent = value;
+  if (className) cell.className = className;
+  row.appendChild(cell);
+};
 
-              const contentType = res.headers.get("content-type");
-              if (contentType && contentType.includes("application/json")) {
-                const result = await res.json();
-                if (res.ok) {
-                  alert("🗑️ Deleted successfully");
-                  editId = null;
-                  addBtn.textContent = "Add Transaction";
-                  updateSummary();
-                  loadTransactions(year, month);
-                } else {
-                  alert("❌ Error: " + result.error);
-                }
-              } else {
-                const text = await res.text();
-                console.error("Server returned HTML instead of JSON:", text);
-                alert("❌ Server error. Check console.");
-              }
+const loadTransactions = async (year, month) => {
+  const url = year && month ? `/month/${year}/${month}` : "/transactions";
+  const transactions = await requestJson(url);
+  tbody.replaceChildren();
 
-            } catch (err) {
-              alert("❌ Network Error: " + err.message);
-            }
-          }
-        });
-      });
+  transactions.forEach(transaction => {
+    const row = document.createElement("tr");
+    appendCell(row, transaction.date);
+    appendCell(row, transaction.title);
+    appendCell(row, transaction.type, transaction.type);
+    appendCell(row, `₹${transaction.amount.toFixed(2)}`);
 
-    } catch (err) {
-      console.error("Error fetching transactions:", err);
-    }
-  };
+    const actions = document.createElement("td");
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "editBtn";
+    editButton.dataset.id = transaction._id;
+    editButton.textContent = "Edit";
+    actions.appendChild(editButton);
 
-  // Initial load
-  loadTransactions();
-
-  // ------------------- MONTH FILTER -------------------
-  document.getElementById("viewMonthBtn").addEventListener("click", () => {
-    const monthVal = document.getElementById("monthPicker").value;
-    if (!monthVal) return alert("Select a month");
-    const [year, month] = monthVal.split("-");
-    updateSummary(year, month);
-    loadTransactions(year, month);
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "deleteBtn";
+    deleteButton.dataset.id = transaction._id;
+    deleteButton.textContent = "Delete";
+    actions.appendChild(deleteButton);
+    row.appendChild(actions);
+    tbody.appendChild(row);
   });
+};
 
-  document.getElementById("resetMonthBtn").addEventListener("click", () => {
-    document.getElementById("monthPicker").value = "";
+const refreshDashboard = async () => {
+  const filter = currentFilter ? currentFilter.split("-") : [];
+  await Promise.all([
+    updateSummary(filter[0], filter[1]),
+    loadTransactions(filter[0], filter[1])
+  ]);
+};
+
+document.getElementById("transactionForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  transactionMessage.textContent = "";
+  const date = document.getElementById("date").value;
+  const title = document.getElementById("title").value.trim();
+  const amount = Number(document.getElementById("amount").value);
+  const type = document.getElementById("type").value;
+  const isEditing = Boolean(editId);
+  addBtn.disabled = true;
+
+  try {
+    await requestJson(isEditing ? `/update/${editId}` : "/add", {
+      method: isEditing ? "PUT" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ date, title, amount, type })
+    });
+    event.currentTarget.reset();
     editId = null;
     addBtn.textContent = "Add Transaction";
-    updateSummary();
-    loadTransactions();
-  });
-}
+    transactionMessage.textContent = isEditing ? "Transaction updated." : "Transaction added.";
+    await refreshDashboard();
+  } catch (error) {
+    transactionMessage.textContent = error.message;
+  } finally {
+    addBtn.disabled = false;
+  }
+});
 
+tbody.addEventListener("click", async event => {
+  const button = event.target.closest("button");
+  if (!button) return;
+
+  if (button.classList.contains("editBtn")) {
+    try {
+      const transaction = (await requestJson("/transactions"))
+        .find(item => item._id === button.dataset.id);
+      if (!transaction) return;
+      editId = transaction._id;
+      document.getElementById("date").value = transaction.date;
+      document.getElementById("title").value = transaction.title;
+      document.getElementById("amount").value = transaction.amount;
+      document.getElementById("type").value = transaction.type;
+      addBtn.textContent = "Save Changes";
+      document.getElementById("date").scrollIntoView({ behavior: "smooth", block: "center" });
+    } catch (error) {
+      transactionMessage.textContent = error.message;
+    }
+    return;
+  }
+
+  if (button.classList.contains("deleteBtn") && confirm("Delete this transaction?")) {
+    transactionMessage.textContent = "";
+    try {
+      await requestJson(`/delete/${button.dataset.id}`, { method: "DELETE" });
+      transactionMessage.textContent = "Transaction deleted.";
+      await refreshDashboard();
+    } catch (error) {
+      transactionMessage.textContent = error.message;
+    }
+  }
+});
+
+document.getElementById("viewMonthBtn").addEventListener("click", async () => {
+  currentFilter = document.getElementById("monthPicker").value;
+  if (!currentFilter) {
+    transactionMessage.textContent = "Select a month first.";
+    return;
+  }
+  try {
+    await refreshDashboard();
+  } catch (error) {
+    transactionMessage.textContent = error.message;
+  }
+});
+
+document.getElementById("resetMonthBtn").addEventListener("click", async () => {
+  currentFilter = null;
+  document.getElementById("monthPicker").value = "";
+  try {
+    await refreshDashboard();
+  } catch (error) {
+    transactionMessage.textContent = error.message;
+  }
+});
+
+const initialize = async () => {
+  try {
+    const user = await requestJson("/auth/me");
+    await showDashboard(user.email);
+  } catch (error) {
+    if (error.message !== "Please sign in to continue" && !error.message.includes("session has expired")) {
+      authMessage.textContent = error.message;
+    }
+    authView.hidden = false;
+    dashboard.hidden = true;
+  }
+};
+
+initialize();

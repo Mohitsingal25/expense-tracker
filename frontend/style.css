@@ -60,6 +60,99 @@ h3 {
   color: #333;
 }
 
+h1 {
+  text-align: center;
+  margin-bottom: 25px;
+  font-weight: 600;
+  color: #222;
+  font-size: clamp(1.5em, 3vw, 2em);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.auth-card {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 24px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.76);
+}
+
+.auth-tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.auth-tabs button,
+.auth-form button,
+.account-bar button {
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.auth-tabs button {
+  flex: 1;
+  background: #e7e7e7;
+  color: #333;
+}
+
+.auth-tabs button.active,
+.auth-form button,
+.account-bar button {
+  background: #2196f3;
+  color: #fff;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auth-form input {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.auth-form input:focus {
+  outline: none;
+  border-color: #2196f3;
+  box-shadow: 0 0 5px rgba(33, 150, 243, 0.3);
+}
+
+.auth-form small {
+  color: #555;
+}
+
+.auth-form button:disabled,
+.form-container button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.message {
+  min-height: 1.4em;
+  margin: 12px 0;
+  color: #9b1c1c;
+}
+
+.account-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
 /* ------------------- BALANCE & SUMMARY ------------------- */
 #balance-summary {
   text-align: center;

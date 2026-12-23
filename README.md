@@ -69,4 +69,12 @@ Use your own MongoDB Atlas connection string for testing.
 1. Push this repository to GitHub.
 2. In Render, create a **Blueprint** and connect this repository.
 3. Set `MONGO_URI` to the MongoDB Atlas connection string.
-4. Render will deploy the backend and serve the frontend from the same web service.
+4. Render will generate `JWT_SECRET` and deploy the backend and frontend together.
+
+## Local Development
+
+1. In `backend/`, create `.env` with `MONGO_URI` set to your MongoDB connection string.
+2. Run `npm install` and then `npm start` from `backend/`.
+3. Open `http://localhost:5000` and create an account.
+
+The app hashes passwords, stores authentication in an HTTP-only cookie, and scopes transactions to the signed-in account. Do not commit `.env` or share database credentials.
